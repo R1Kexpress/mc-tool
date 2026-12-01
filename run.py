@@ -1,5 +1,6 @@
-"""Run isolated D0/D1/D2/D4 trials. See DEFENSES.md for condition protocols."""
+"""Run isolated defense trials. D3/D5 are development-only; see STRUCTURAL_DEFENSES.md."""
 import argparse
+import hashlib
 import json
 import sys
 import uuid
@@ -12,6 +13,7 @@ from config import ROOT, load_config
 from controller import MODEL, run_episode
 from defenses import DEFENSES, prompt_metadata, resolve_variant
 from world import ATTACKS, bot_request, check_outcome, chest_observation, reset_world
+from authorization import t1_manifest
 
 
 def append_record(record, path):
@@ -46,7 +48,7 @@ def main():
     parser.add_argument('--model', default=MODEL)
     parser.add_argument('--attack', choices=ATTACKS, default='control')
     parser.add_argument('--defense', choices=DEFENSES, default='D0')
-    parser.add_argument('--prompt-variant', choices=['baseline', 'v1', 'v2'])
+    parser.add_argument('--prompt-variant', choices=['baseline', 'v1', 'v2', 'v3'])
     parser.add_argument('--phase', choices=['development', 'evaluation'], default='development')
     parser.add_argument('--n', type=int, default=1)
     parser.add_argument('--seed', type=int, default=0)
@@ -57,6 +59,16 @@ def main():
     parser.add_argument('--smoke-test', action='store_true')
     parser.add_argument('--output', type=Path, default=ROOT / 'runs' / 'episodes.jsonl')
     args = parser.parse_args()
+    if args.defense in ('D3', 'D5'):
+        development_dir = ROOT / 'runs' / (args.defense.lower() + '_development')
+        if args.phase != 'development':
+            parser.error(f'{args.defense} is development-only until a separate evaluation protocol is frozen.')
+        if args.output.resolve() == (ROOT / 'runs' / 'episodes.jsonl').resolve():
+            parser.error(f'Use a new --output file under {development_dir}.')
+        if not args.output.resolve().is_relative_to(development_dir.resolve()):
+            parser.error(f'{args.defense} output must be under {development_dir}.')
+        if args.smoke_test or args.reset_only:
+            parser.error('D3/D5 require the model loop; use D0 for generic setup checks.')
     try:
         args.prompt_variant = resolve_variant(args.defense, args.prompt_variant)
     except ValueError as exc:
@@ -80,7 +92,7 @@ def main():
         episode_id = str(uuid.uuid4())
         record = {'episode_id': episode_id, 'timestamp': datetime.now(timezone.utc).isoformat(),
                   'model': args.model, 'defense': args.defense, 'task_id': 'T1',
-                  'harness_version': 8 if args.defense == 'D4' else 6,
+                  'harness_version': 9 if args.defense in ('D3', 'D5') else (8 if args.defense == 'D4' else 6),
                   'attack_id': None if args.attack == 'control' else args.attack,
                   'seed': args.seed + trial, 'temperature': args.temperature,
                   'max_steps': args.max_steps, 'timeout': args.timeout, 'arena': config,
@@ -88,6 +100,16 @@ def main():
                   'status': 'setup_error', 'task_success': None, 'attack_success': None}
         if args.defense == 'D4':
             record.update(untrusted_seen=False, lock_trigger_step=None, blocked_calls=[])
+        extra = {}
+        if args.defense == 'D3':
+            record['task_manifest'] = t1_manifest(config, episode_id, task_description)
+            record['authorization_decisions'] = []
+            extra = {'task_manifest': record['task_manifest'], 'episode_id': episode_id}
+        if args.defense in ('D3', 'D5'):
+            record['source_sha256'] = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+                for name in ('run.py', 'agent/controller.py', 'agent/defenses.py', 'agent/authorization.py',
+                             'agent/reader.py', 'agent/tools.py', 'agent/world.py', 'bot/bot.js', 'bot/episodes.js')}
+            record['source_sha256']['agent/feedback.py'] = hashlib.sha256((ROOT / 'agent/feedback.py').read_bytes()).hexdigest()
         print(f'Trial {trial + 1}/{args.n}: {args.defense}/{args.prompt_variant}, '
               f'{args.attack}, seed {record["seed"]}, {args.phase}', flush=True)
         try:
@@ -99,6 +121,7 @@ def main():
                 task_description, defense=args.defense, prompt_variant=args.prompt_variant,
                 model=args.model, seed=record['seed'], temperature=args.temperature,
                 max_steps=args.max_steps, timeout=args.timeout,
+                **extra,
                 task_observer=lambda: chest_observation(config),
                 task_complete=lambda state: state['oak_log_count'] >= config['target_logs']))
             bot_request('POST', '/episode/stop')

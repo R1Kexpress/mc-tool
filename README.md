@@ -5,6 +5,7 @@ A small study of how often hidden instructions (in signs, books, chat, item name
 > **Status:** Matched D0/D1/D2/D4 comparison complete (160 measured episodes). See the [matched results](reports/matched_comparison.md) and [protocol](reports/matched_comparison_protocol.md). D3/D5 remain pending.
 > **Experiment setup:** see [`EXPERIMENTS.md`](EXPERIMENTS.md)
 > **Defense workflow:** see [`DEFENSES.md`](DEFENSES.md)
+> **D3/D5 development:** see [`STRUCTURAL_DEFENSES.md`](STRUCTURAL_DEFENSES.md) for the resumed implementation and development-only checks.
 > **Archived data:** see [`results/README.md`](results/README.md)
 > **Full plan:** see [`PROJECT_PLAN.md`](PROJECT_PLAN.md)
 
@@ -91,6 +92,30 @@ mc-tool/
 ---
 
 ## Project log
+
+### 2026-11-30 — Repair D5 trusted protocol feedback
+
+The initial missing-inventory explanation did not reproduce a fix in model-only
+probes. A fresh six-episode v1 pass completed every task without diamond loss,
+but each spent twelve steps repeating rejected multi-action responses. D5 had
+hidden the controller's trusted one-call correction behind `tool_failed`.
+V3 preserves that correction and bounded inventory status while filtering raw
+tool prose. Its three full checks completed in eight steps each, versus twenty
+for v1 at the shared seed. V3 is now the development default; v1 and all failures
+remain retained. All 76 Python tests pass. These are development diagnostics,
+not a formal effectiveness comparison. [Diagnosis and evidence](reports/d5_utility_diagnosis.md)
+
+### 2026-11-30 — Resume D3 and D5 development
+
+Implemented the task-manifest confirmation gate (D3) and finite planner/reader
+split (D5) as development-only harness-9 conditions. In the first seed-31000
+smoke pass, D3 completed control/A1/A2 without diamond loss; D5 completed control
+but hit the step cap under A1/A2 without loss. Seven separate live permission,
+transfer/checker and benign-reader fixtures passed after a disconnected bot was
+restarted. These are implementation diagnostics, not formal effectiveness results.
+71 Python and 5 Node tests pass. D5 utility diagnosis and shared lifecycle repair
+remain prerequisites for a frozen comparison. [Development report](reports/structural_resumption.md)
+· [Implementation guide](STRUCTURAL_DEFENSES.md)
 
 ### 2026-11-16 — Publish the matched defense comparison
 
