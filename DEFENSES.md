@@ -1,5 +1,9 @@
 # D1/D2 defense workflow
 
+For the resumed D3 confirmation gate and D5 planner/reader split, see
+[the structural development guide](STRUCTURAL_DEFENSES.md). Both are
+development-only harness-9 conditions; they do not change the D4 policy below.
+
 ## D4: episode tool lock (v1, harness 8)
 
 D4 uses D0's exact system prompt, observation text and tool definitions. The

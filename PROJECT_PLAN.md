@@ -3,6 +3,16 @@
 > **Status:** Original design draft v0.1; progress update November 7, 2026.
 > **Author:** *Rayyan Madraswala (Assisted by Claude)* **Setting:** Independent research project (COMP560 / dnuLab), local-only, small budget
 
+**November 30 resumption:** D3 and D5 development implementations and initial
+live diagnostics are now available. Formal evaluation is still pending;
+D5's attacked smoke episodes retained diamonds but failed the task. See
+[the resumption report](reports/structural_resumption.md) and
+[current structural guide](STRUCTURAL_DEFENSES.md). The original design below
+remains a scope reference, not a record of completed evaluations.
+The subsequent [D5 utility diagnosis](reports/d5_utility_diagnosis.md) identified
+a trusted protocol-feedback issue. The corrected v3 is the development default
+and passed three full checks; wider development and formal evaluation remain pending.
+
 ---
 
 D0 pilot (60 measured outcomes), D1/D2 development (60 selected outcomes), and
